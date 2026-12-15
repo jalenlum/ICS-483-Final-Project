@@ -7,4 +7,4 @@ export CDC_SCRATCH=${CDC_SCRATCH:-/mnt/lustre/koa/scratch/$USER}
 export PATH="$CDC_SCRATCH/bin:$PATH"
 export UV_CACHE_DIR="$CDC_SCRATCH/.uv-cache"
 export UV_PYTHON_INSTALL_DIR="$CDC_SCRATCH/.uv-python"
-cd "${SLURM_SUBMIT_DIR:-$CDC_SCRATCH/CDC-Challenge-2026-CV}"
+cd "${SLURM_SUBMIT_DIR:-$CDC_SCRATCH/ICS-691C-Final-Project}"

@@ -1,7 +1,7 @@
 [project]
 name = "cdc"
 version = "0.1.0"
-description = "YOLO26-X fish detection, ByteTrack tracking and a straight-line forecast for the IEEE CDC 2026 fish challenge"
+description = "ICS 691C final project: YOLO26-X fish detection, ByteTrack tracking and a straight-line forecast"
 readme = "README.md"
 authors = [
     { name = "Jalen Lum" }

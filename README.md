@@ -1,19 +1,59 @@
-# CDC 2026 Fish Challenge: YOLO26-X Detection with a Basic Tracking and Forecasting Pipeline
+# ICS 691C Final Project: Detecting, Tracking and Forecasting Fish in Underwater Video
 
-Final project built on the IEEE CDC 2026 Student Competition "Tracking Life
-Underwater": fish detection (Task 1), tracking (Task 2) and motion prediction (Task 3) on
-30 FPS underwater video.
+Jalen Lum, ICS 691C (Generative AI Models) final project.
 
-This repo holds the YOLO26-X detector study, run with k-fold cross-validation over the
-competition's validate chunks, and a deliberately basic pipeline around it:
+## Project overview
 
-- **Detection:** YOLO26-X trained at 960 px, three seeds, with weighted box fusion of the seeds
-  and flip test-time augmentation.
+The goal is to follow every fish through short clips of 30 FPS underwater video in three steps:
+
+1. **Detect** every fish in every frame (bounding boxes).
+2. **Track** each fish across frames, giving it one identity for the whole clip.
+3. **Forecast** where each fish will be: after watching 10 frames, predict its centre in each of
+   the next 10 frames.
+
+The data and the three scores come from the IEEE CDC 2026 Student Competition "Tracking Life
+Underwater", which I also entered as part of a team (see Credits). This project is my own study
+of the detection step, wrapped in a deliberately simple tracker and forecaster so the effect of
+the detector can be measured end to end.
+
+The questions this project answers:
+
+- **How should a YOLO detector be trained on a small, hard dataset?** Model size, learning rate
+  and image size, each measured with k-fold cross-validation over three seeds.
+- **How much do seed ensembling and test-time augmentation add?** Weighted box fusion of three
+  seeds, and of each seed with its mirror image.
+- **How far does a better detector carry through a basic pipeline?** ByteTrack and a
+  constant-velocity forecast on top of each detector, scored on all three tasks.
+
+## Method
+
+- **Detection:** YOLO26-X from COCO weights, fine-tuned at 960 px; three seeds, fused with
+  weighted box fusion, plus horizontal-flip test-time augmentation.
 - **Tracking:** ByteTrack, the stock implementation in `supervision`.
 - **Forecasting:** a straight line, where each fish keeps the velocity of its last observed step.
+- **Evaluation:** 3-fold cross-validation plus a held-out set over the labeled validation clips
+  (see K-fold sets), scored with the organizers' official metrics.
 
-Every number in [docs/results.md](docs/results.md) comes from the commands below and is scored
-with the organizers' own scorers.
+## Main results
+
+Best detector (three seeds and their mirrors, fused), with ByteTrack and the straight-line
+forecast. S_D is detection F1 averaged over IoU 0.50 to 0.85, ID is tracking identity F1, and
+S_P is the forecast score (1 is a perfect forecast).
+
+| Chunks | S_D | ID | S_P |
+|---|---|---|---|
+| Tune (6 clips, cross-validated) | 0.925 | 0.928 | 0.582 |
+| Held-out (2 clips) | 0.970 | 0.977 | 0.665 |
+
+- Training at 960 px instead of 640 px was the largest single gain for detection (+0.012 tune,
+  +0.018 held-out), and a larger model added about 0.015 per size step.
+- Fusing three seeds and their mirror images added another 0.011 over a single model.
+- The forecast, not the detector, now limits the pipeline: 95 to 100% of fish are found in the
+  last observed frame, yet S_P stays near 0.6, because a straight line from a single step
+  amplifies box jitter and cannot follow turns.
+
+Every table, with seeds, folds and ablations, is in [docs/results.md](docs/results.md); every
+number there comes from the commands below.
 
 ## Setup
 
@@ -146,15 +186,16 @@ checks that the organizers' command-line scorers agree with the pipeline's own s
 
 ## Credits
 
-Team members of the CDC 2026 entry this project comes from:
+This project is my own work, done for ICS 691C. It grew out of my part of a team entry in the
+IEEE CDC 2026 Student Competition, where I worked on YOLO detection. The team:
 
-- Detection: Jalen Lum (YOLO, this repo) and Michael
+- Detection: Jalen Lum (YOLO) and Michael
 - Tracking: Anson and Elijah
 - Forecasting: Kanta and Christian
 
-The release loader (src/cdc/data/release.py) was written together with Kanta for the team's
-code. The tracker and forecast here are textbook baselines written for this project; they are
-not the team's competition tracker or forecaster.
+The release loader (src/cdc/data/release.py) was written together with Kanta. The tracker and
+forecast here are textbook baselines written for this project; they are not the team's tracker
+or forecaster.
 
 Built on [Ultralytics YOLO26](https://github.com/ultralytics/ultralytics),
 [ByteTrack](https://arxiv.org/abs/2110.06864) as implemented in
