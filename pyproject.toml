@@ -1,0 +1,46 @@
+[project]
+name = "cdc"
+version = "0.1.0"
+description = "YOLO26-X fish detection, ByteTrack tracking and a straight-line forecast for the IEEE CDC 2026 fish challenge"
+readme = "README.md"
+authors = [
+    { name = "Jalen Lum" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.6",
+    "pillow>=13.0.0",
+    "pycocotools>=2.0.11",
+    "pyyaml>=6.0.3",
+    "scipy>=1.17.1",
+    "supervision==0.30.6",  # the last line of releases with ByteTrack built in
+]
+[project.optional-dependencies]
+detect = [
+    "torch>=2.14.1",
+    "ultralytics>=8.4.183",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.17.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "detect: needs the detect extra (Ultralytics), skipped in CI",
+    "gpu: needs a GPU or real data, skipped in CI",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]   # pycodestyle, pyflakes, import order, bugbear, pyupgrade

@@ -1,0 +1,13 @@
+# Scored chunks of the k-fold detector sets (cdc.data.kfold).
+kfold-fold0:
+  images: data/kfold/yolo/fold0/images/test
+  gt: data/kfold/coco/fold0.json
+kfold-fold1:
+  images: data/kfold/yolo/fold1/images/test
+  gt: data/kfold/coco/fold1.json
+kfold-fold2:
+  images: data/kfold/yolo/fold2/images/test
+  gt: data/kfold/coco/fold2.json
+kfold-heldout:
+  images: data/kfold/yolo/heldout/images/test
+  gt: data/kfold/coco/heldout.json
