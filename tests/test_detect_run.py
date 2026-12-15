@@ -68,6 +68,34 @@ def test_template_trains_and_scores_each_set_on_its_own(name, seed):
     assert eval_weights(cfg) == "last"
 
 
+ABLATIONS = {  # name: model, batch, learning rate; all trained at 640 px
+    "y26m_kf_lr002": ("yolo26m", 16, 0.002),
+    "y26l_kf_lr002": ("yolo26l", 16, 0.002),
+    "y26x_kf_lr002": ("yolo26x", 8, 0.002),
+    "y26x_kf_lr001": ("yolo26x", 8, 0.001),
+    "y26x_kf_lr0005": ("yolo26x", 8, 0.0005),
+}
+
+
+def test_ablation_configs_are_the_listed_ones():
+    found = {p.stem for p in Path("configs/detect/ablate").glob("*.yaml")}
+    assert found == set(ABLATIONS)
+
+
+@pytest.mark.parametrize("ablation", sorted(ABLATIONS))
+@pytest.mark.parametrize("name", SETS)
+def test_ablation_templates_change_one_thing_from_the_recipe(ablation, name):
+    model, batch, lr0 = ABLATIONS[ablation]
+    cfg = load_config(Path("configs/detect/ablate") / f"{ablation}.yaml", name, 1)
+    base = load_config(TEMPLATE, name, 1)
+    assert cfg["run_id"] == f"{ablation}_s1_{name}"
+    assert (cfg["model"], cfg["init"]) == (model, f"{model}.pt")
+    assert cfg["data"] == base["data"] and cfg["eval_splits"] == base["eval_splits"]
+    assert cfg["train"] == {**base["train"], "imgsz": 640, "batch": batch, "lr0": lr0}
+    yolo26.check_train_options(cfg["train"])
+    assert eval_sizes(cfg) == [640, 960]
+
+
 def test_template_needs_set_and_seed():
     with pytest.raises(ConfigError, match="--set"):
         load_config(TEMPLATE, seed=0)

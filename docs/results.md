@@ -19,7 +19,51 @@ YOLO26-X from COCO weights, trained at 960 px for 40 epochs (configs/detect/y26x
 scored with the one-to-many head and NMS (IoU 0.7). Each set's confidence cutoff is chosen on the
 other folds (src/cdc/score/kfold.py). From `slurm/fuse.sbatch` and `slurm/tta.sbatch`.
 
-### Seeds, grading size and head
+### How the recipe was chosen
+
+These ablations change one thing at a time, on the same k-fold sets. They all train at 640 px
+from COCO weights for 40 epochs with SGD (configs/detect/ablate/, queued by `slurm/ablate.sh`)
+and are graded with the NMS head.
+
+**Model size.** Learning rate 0.002, three seeds each, mean (standard deviation):
+
+| Model | Grading size | Tune S_D | Held-out S_D | Fold 0 | Fold 1 | Fold 2 |
+|---|---|---|---|---|---|---|
+| YOLO26-M | 640 | 0.879 (0.002) | 0.944 (0.007) | 0.861 | 0.832 | 0.931 |
+| YOLO26-M | 960 | 0.871 (0.005) | 0.949 (0.002) | 0.841 | 0.840 | 0.925 |
+| YOLO26-L | 640 | 0.887 (0.002) | 0.933 (0.007) | 0.883 | 0.822 | 0.936 |
+| YOLO26-L | 960 | 0.889 (0.010) | 0.933 (0.000) | 0.862 | 0.858 | 0.939 |
+| **YOLO26-X** | 640 | **0.903** (0.002) | 0.933 (0.009) | 0.897 | 0.856 | 0.943 |
+| **YOLO26-X** | 960 | **0.903** (0.005) | 0.945 (0.006) | 0.885 | 0.873 | 0.943 |
+
+On the tune chunks each step up in size adds about 0.015, and every YOLO26-X seed beats every
+YOLO26-L seed. The two held-out chunks do not rank the sizes the same way, which is why they are
+never used to choose.
+
+**Learning rate for YOLO26-X.** One seed (seed 0) each:
+
+| Learning rate | Tune, 640 | Tune, 960 | Held-out, 640 | Held-out, 960 |
+|---|---|---|---|---|
+| 0.0005 | 0.899 | 0.890 | 0.931 | 0.956 |
+| 0.001 | 0.907 | 0.901 | 0.927 | 0.950 |
+| **0.002** | 0.901 | 0.902 | 0.942 | 0.950 |
+
+0.001 and 0.002 are within seed noise of each other (the three seeds at 0.002 span 0.901 to
+0.905 on tune at 640 px), and 0.0005 is lower on the tune chunks. The recipe keeps 0.002.
+
+**Training size for YOLO26-X.** Three seeds each, mean (standard deviation):
+
+| Training size | Grading size | Tune S_D | Held-out S_D | Fold 0 | Fold 1 | Fold 2 |
+|---|---|---|---|---|---|---|
+| 640 | 960 | 0.903 (0.005) | 0.945 (0.006) | 0.885 | 0.873 | 0.943 |
+| **960** | **960** | **0.915** (0.008) | **0.963** (0.003) | 0.906 | 0.874 | 0.952 |
+| 960 | 1280 | 0.900 (0.001) | 0.959 (0.002) | 0.886 | 0.855 | 0.946 |
+
+Training at 960 px (batch 4 to fit a 16 GB GPU) adds 0.012 on tune and 0.018 on held-out and
+improves every fold, as long as grading stays at 960 px. This is the final recipe,
+configs/detect/y26x_kf_i960.yaml, used in everything below.
+
+### Seeds, grading size and head of the final recipe
 
 Three seeds, mean (standard deviation):
 

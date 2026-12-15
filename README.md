@@ -107,9 +107,23 @@ The steps, which run just as well by hand on any GPU machine:
    (The package's manifest also lists the supplement's chunks, which ship separately, so the
    organizers' loader is given the manifest without them; see cdc.pipeline.load_dataset.)
 
+### Ablations
+
+The model size, learning rate and training size ablations that chose the recipe are five more
+templates in configs/detect/ablate/, trained the same way at 640 px. After the k-fold data is
+built:
+
+    mkdir -p logs && bash slurm/ablate.sh
+
+This queues 44 training tasks (three seeds for YOLO26-M, -L and -X, one seed for the two other
+learning rates) and then rescores everything under runs/detect. Any one of them by hand:
+
+    uv run python -m cdc.detect.run train --config configs/detect/ablate/y26l_kf_lr002.yaml --set fold0 --seed 0
+
 ## Layout
 
-    configs/detect/y26x_kf_i960.yaml   the one training recipe, a template over set and seed
+    configs/detect/y26x_kf_i960.yaml   the final training recipe, a template over set and seed
+    configs/detect/ablate/             the ablations that chose it (model size, learning rate)
     configs/datasets.yaml              scored images and ground truth of each set
     src/cdc/data/                      release loader, COCO and YOLO converters, k-fold sets
     src/cdc/detect/                    training and prediction (run, yolo26), box fusion, flip TTA
@@ -117,7 +131,8 @@ The steps, which run just as well by hand on any GPU machine:
     src/cdc/forecast/straight.py       last-step straight-line forecast
     src/cdc/score/                     official detection score, k-fold scoring, error breakdown
     src/cdc/pipeline.py                detection, tracking and forecast scored end to end
-    slurm/                             the Koa jobs, and submit_all.sh to run them in order
+    slurm/                             the Koa jobs: submit_all.sh runs them in order, ablate.sh
+                                       queues the ablations
     tests/                             unit tests, and the pipeline on the synthetic example
 
 ## Tests

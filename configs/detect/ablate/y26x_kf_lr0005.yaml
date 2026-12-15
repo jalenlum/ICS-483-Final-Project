@@ -1,0 +1,12 @@
+# Ablation: learning rate 0.0005 for YOLO26-X at 640 px (seed 0)
+# A template over set and seed, like configs/detect/y26x_kf_i960.yaml; queued by slurm/ablate.sh.
+run_id: y26x_kf_lr0005${tag}_${set}
+backend: yolo26
+model: yolo26x
+parent_run: null
+init: yolo26x.pt
+data: data/kfold/yolo/${set}/dataset.yaml
+eval_splits: [kfold-${set}]
+eval_imgsz: [640, 960]
+eval_weights: last
+train: {imgsz: 640, batch: 8, epochs: 40, optimizer: SGD, lr0: 0.0005, patience: 0, seed: ${seed}}
