@@ -93,9 +93,10 @@ supplement. The held-out set scores the 2 held-out chunks and trains on everythi
 | fold2 | 0504, 0506 | tune |
 | heldout | 0306, 0507 | reported once settings are fixed |
 
-So every validate chunk is predicted by a model that never trained on it. Every setting (the
-detector's confidence cutoff, ByteTrack's threshold) is chosen on other folds only, and the
-held-out chunks never choose anything.
+So every validate chunk is predicted by a model that never trained on it. The detector's
+confidence cutoff for each set is chosen on the other folds only. ByteTrack's threshold is
+chosen on the six tune chunks together, so the tune scores of the full pipeline are slightly
+optimistic. The held-out chunks never choose anything.
 
     uv run python -m cdc.data.kfold data/wave_003/participants \
         --supplement data/wave_003_supplemental --out data/kfold

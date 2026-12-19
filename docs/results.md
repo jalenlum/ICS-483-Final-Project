@@ -165,3 +165,29 @@ Every run's written submission files rescore to the pipeline's own numbers.
   detection alone; only the final recipe is best on both sets.
 - The picked ByteTrack threshold ranges from 0.20 to 0.55 across runs, since S_P barely moves
   with it.
+
+## Compute
+
+Everything ran on the University of Hawaii's Koa cluster, one GPU per training job. Every
+training run used 40 epochs on one Quadro RTX 5000 (16 GB) or one RTX A4000 (16 GB), whichever
+was free. The training times below are Ultralytics' own (results.csv), so they leave out queue
+time and the prediction step.
+
+| Training runs | Size, batch | Runs | Mean time per run |
+|---|---|---|---|
+| YOLO26-M, lr 0.002, 3 seeds | 640, 16 | 12 | 50 min |
+| YOLO26-L, lr 0.002, 3 seeds | 640, 16 | 12 | 58 min |
+| YOLO26-X, lr 0.002, 3 seeds | 640, 8 | 12 | 55 min |
+| YOLO26-X, lr 0.001 and 0.0005, 1 seed | 640, 8 | 8 | 74 min |
+| **YOLO26-X final recipe, 3 seeds** | **960, 4** | 12 | **154 min** |
+
+The 56 training runs (4 sets each, folds 0 to 2 and the held-out set) took 73.5 GPU-hours in
+all: 33 on the RTX 5000 and 23 on the A4000. Training at 960 px costs about 2.8 times as much as
+at 640 px. After training:
+
+- Predicting all four sets of one run at both grading sizes took about 6 minutes on one GPU.
+- Flip test-time augmentation of the three final seeds took 4 minutes on one RTX 5000.
+- Weighted box fusion took 8 minutes on a CPU node.
+- The full pipeline (threshold sweep, tracking, forecasts, official scoring and the rescored
+  submission files) takes 2 to 7 minutes per detector on 2 CPU cores. All 24 ablation runs
+  finished within 7 minutes as one array job.
