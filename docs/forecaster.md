@@ -134,7 +134,7 @@ the same tracks for both forecasts:
 | Tune (trained on) | forecaster | 0.925 | 0.928 | 0.738 | 10.90 |
 
 Only the forecast changes, so S_D and ID are the same. On the held-out chunks the forecaster adds
-0.102 to S_P, about four times the 0.022 gained by every detector change together (YOLO26-M
+0.102 to S_P, more than four times the 0.022 gained by every detector change together (YOLO26-M
 baseline to the fused detector). The submission files written by the run rescore to the same
 numbers with the organizers' scorers.
 

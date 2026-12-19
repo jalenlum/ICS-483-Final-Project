@@ -36,7 +36,7 @@ and are graded with the NMS head.
 | **YOLO26-X** | 640 | **0.903** (0.002) | 0.933 (0.009) | 0.897 | 0.856 | 0.943 |
 | **YOLO26-X** | 960 | **0.903** (0.005) | 0.945 (0.006) | 0.885 | 0.873 | 0.943 |
 
-On the tune chunks each step up in size adds about 0.015, and every YOLO26-X seed beats every
+On the tune chunks going from M to L adds 0.008 and from L to X adds 0.016, and every YOLO26-X seed beats every
 YOLO26-L seed. The two held-out chunks do not rank the sizes the same way, which is why they are
 never used to choose.
 

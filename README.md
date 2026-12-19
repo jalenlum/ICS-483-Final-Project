@@ -51,13 +51,13 @@ S_P is the forecast score (1 is a perfect forecast).
 | Held-out (2 clips) | 0.970 | 0.977 | 0.665 |
 
 - Training at 960 px instead of 640 px was the largest single gain for detection (+0.012 tune,
-  +0.018 held-out), and a larger model added about 0.015 per size step.
+  +0.018 held-out), and a larger model added 0.008 (M to L) and 0.016 (L to X).
 - Fusing three seeds and their mirror images added another 0.011 over a single model.
 - The forecast, not the detector, now limits the pipeline: 95 to 100% of fish are found in the
   last observed frame, yet S_P stays near 0.6, because a straight line from a single step
   amplifies box jitter and cannot follow turns.
 - On the same tracks, the team's transformer forecaster raises held-out S_P from 0.665 to 0.767
-  ([docs/forecaster.md](docs/forecaster.md)), about four times the gain from all detector changes.
+  ([docs/forecaster.md](docs/forecaster.md)), more than four times the gain from all detector changes.
 
 Every table, with seeds, folds and ablations, is in [docs/results.md](docs/results.md); every
 number there comes from the commands below.
