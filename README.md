@@ -24,6 +24,9 @@ The questions this project answers:
   seeds, and of each seed with its mirror image.
 - **How far does a better detector carry through a basic pipeline?** ByteTrack and a
   constant-velocity forecast on top of each detector, scored on all three tasks.
+- **How much does a learned forecaster add over the straight line?** Our competition team's
+  transformer forecaster on the same tracks of the best detector
+  ([docs/forecaster.md](docs/forecaster.md)).
 
 ## Method
 
@@ -31,6 +34,8 @@ The questions this project answers:
   weighted box fusion, plus horizontal-flip test-time augmentation.
 - **Tracking:** ByteTrack, the stock implementation in `supervision`.
 - **Forecasting:** a straight line, where each fish keeps the velocity of its last observed step.
+  For comparison, the team's transformer forecaster (nine members averaged), which learns a
+  correction to a constant-velocity guess; see [docs/forecaster.md](docs/forecaster.md).
 - **Evaluation:** 3-fold cross-validation plus a held-out set over the labeled validation clips
   (see K-fold sets), scored with the organizers' official metrics.
 
@@ -51,6 +56,8 @@ S_P is the forecast score (1 is a perfect forecast).
 - The forecast, not the detector, now limits the pipeline: 95 to 100% of fish are found in the
   last observed frame, yet S_P stays near 0.6, because a straight line from a single step
   amplifies box jitter and cannot follow turns.
+- On the same tracks, the team's transformer forecaster raises held-out S_P from 0.665 to 0.767
+  ([docs/forecaster.md](docs/forecaster.md)), about four times the gain from all detector changes.
 
 Every table, with seeds, folds and ablations, is in [docs/results.md](docs/results.md); every
 number there comes from the commands below.
@@ -175,11 +182,14 @@ and the seeds are summarized in runs/pipeline_ablate/pipeline_seeds.csv:
     src/cdc/detect/                    training and prediction (run, yolo26), box fusion, flip TTA
     src/cdc/track/bytetrack.py         ByteTrack over saved detections
     src/cdc/forecast/straight.py       last-step straight-line forecast
+    src/cdc/forecast/                  the team's transformer forecaster (model, data, train,
+                                       evaluate, predict), and tracked.py to run it on tracks
     src/cdc/score/                     official detection score, k-fold scoring, error breakdown
     src/cdc/pipeline.py                detection, tracking and forecast scored end to end
     slurm/                             the Koa jobs: submit_all.sh runs them in order, ablate.sh
                                        queues the ablations, pipeline_ablate.sbatch scores them
-                                       through the full pipeline
+                                       through the full pipeline, forecaster.sbatch runs the
+                                       transformer forecaster
     tests/                             unit tests, and the pipeline on the synthetic example
 
 ## Tests
@@ -187,22 +197,25 @@ and the seeds are summarized in runs/pipeline_ablate/pipeline_seeds.csv:
     uv run pytest
     uv run ruff check . && uv run ruff format --check .
 
-The tests that need Ultralytics are skipped without the detect extra. The pipeline test runs on
+The tests that need Ultralytics or torch (the forecaster) are skipped without the detect extra. The pipeline test runs on
 the organizers' synthetic example, with the ground-truth boxes standing in for the detector, and
 checks that the organizers' command-line scorers agree with the pipeline's own scores.
 
 ## Credits
 
-This project is my own work, done for ICS 691C. It grew out of my part of a team entry in the
-IEEE CDC 2026 Student Competition, where I worked on YOLO detection. The team:
+The detection study, the pipeline and the ablations are my own work, done for ICS 691C. They
+grew out of my part of a team entry in the IEEE CDC 2026 Student Competition, where I worked on
+YOLO detection. The team:
 
 - Detection: Jalen Lum (YOLO) and Michael
 - Tracking: Anson and Elijah
 - Forecasting: Kanta and Christian
 
 The release loader (src/cdc/data/release.py) was written together with Kanta. The tracker and
-forecast here are textbook baselines written for this project; they are not the team's tracker
-or forecaster.
+straight-line forecast are textbook baselines written for this project; they are not the team's
+tracker. The transformer forecaster (src/cdc/forecast/ apart from straight.py and tracked.py) and
+its nine trained checkpoints are the team's, built by Kanta and Christian, and are included
+to explain and compare it; see [docs/forecaster.md](docs/forecaster.md).
 
 Built on [Ultralytics YOLO26](https://github.com/ultralytics/ultralytics),
 [ByteTrack](https://arxiv.org/abs/2110.06864) as implemented in

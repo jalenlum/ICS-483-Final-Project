@@ -11,7 +11,8 @@ organizers' own scorers (fish-tracking-coco-tools, fetched by scripts/build_synt
 - tracking (Document 04 ID score): the same boxes with their track ids, one tracker per chunk;
 - prediction (Document 05 S_P, lambda 25 px): per 10-frame window, a fresh tracker runs over the
   ten observed frames, and every track in frame 10 hands in its frame-10 box and the next ten
-  centres from cdc.forecast.straight.
+  centres from cdc.forecast.straight, or with --forecaster from the transformer forecaster
+  (cdc.forecast.tracked) on the same tracks.
 
 The competition package's manifest also lists the "extra" chunks the organizers ship separately as
 the supplement, which the organizers' loader would try to read. load_dataset hands it the manifest
@@ -163,21 +164,36 @@ def track_chunks(dataset, dets, activation: float, sizes) -> dict[str, list[dict
     return out
 
 
-def forecast_windows(dataset, dets, activation: float, sizes) -> list[dict]:
-    """One prediction record per window: tracks in frame 10 with their straight-line futures."""
-    records = []
-    for i, (c, start) in enumerate(dataset.index):
+def forecast_windows(dataset, dets, activation: float, sizes, model=None) -> list[dict]:
+    """One prediction record per window: tracks in frame 10 with their forecast futures.
+
+    The forecast is the straight line, or the transformer forecaster (cdc.forecast.tracked) on
+    the window's tracks when a model is given.
+    """
+    tracked, sized = [], []
+    for c, start in dataset.index:
         entry = dataset.chunks[c]["entry"]
-        frames, size = entry["frames"][start : start + 10], sizes[entry["chunk_id"]]
-        tracked = track(frame_detections(dets, frames), activation)
-        before = {int(r[4]): r[:4] for r in tracked[-2]}
+        frames = entry["frames"][start : start + 10]
+        tracked.append(track(frame_detections(dets, frames), activation))
+        sized.append(sizes[entry["chunk_id"]])
+    learned = None
+    if model is not None:
+        from cdc.forecast.tracked import forecast_tracks  # needs torch: --extra detect
+
+        learned = forecast_tracks(tracked, model)
+    records = []
+    for i, (window, size) in enumerate(zip(tracked, sized, strict=True)):
+        before = {int(r[4]): r[:4] for r in window[-2]}
         tracks = []
-        for row in tracked[-1]:
+        for row in window[-1]:
             box = box_dict(row[:4], size)
             if box is None:
                 continue
             tid = int(row[4])
-            centers = last_step(row[:4], before.get(tid))
+            if learned is None:
+                centers = last_step(row[:4], before.get(tid))
+            else:
+                centers = learned[i][tid]
             tracks.append({"track_id": tid, "frame10_bbox": box, "predicted_centers": centers})
         records.append({**dataset.window_metadata(i), "tracks": tracks})
     return records
@@ -211,12 +227,13 @@ def score_group(h, dataset, tracks, windows, sizes, lam: float = LAMBDA) -> dict
     }
 
 
-def run_threshold(h, groups, dets, activation, sizes, lam=LAMBDA):
+def run_threshold(h, groups, dets, activation, sizes, lam=LAMBDA, model=None):
     """Scores of every group at one threshold, with the tracks and windows behind them."""
+    # pylint: disable=too-many-arguments,too-many-positional-arguments
     scores, tracks, windows = {}, {}, []
     for name, ds in groups.items():
         t = track_chunks(ds, dets, activation, sizes)
-        w = forecast_windows(ds, dets, activation, sizes)
+        w = forecast_windows(ds, dets, activation, sizes, model)
         scores[name] = score_group(h, ds, t, w, sizes, lam)
         tracks.update(t)
         windows += w
@@ -269,7 +286,17 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", default="runs/pipeline")
     ap.add_argument("--thresholds", type=float, nargs="+", default=list(THRESHOLDS))
     ap.add_argument("--lambda-pixels", type=float, default=LAMBDA)
+    ap.add_argument(
+        "--forecaster",
+        nargs="+",
+        help="transformer forecaster checkpoint(s), averaged, instead of the straight line",
+    )
     args = ap.parse_args(argv)
+    model = None
+    if args.forecaster:
+        from cdc.forecast.tracked import load_ensemble  # needs torch: --extra detect
+
+        model = load_ensemble(args.forecaster)
 
     h = helper(args.helper)
     root = Path(args.runs_root)
@@ -281,7 +308,9 @@ def main(argv: list[str] | None = None) -> None:
 
     rows, kept = [], {}
     for t in args.thresholds:
-        scores, tracks, windows = run_threshold(h, groups, dets, t, sizes, args.lambda_pixels)
+        scores, tracks, windows = run_threshold(
+            h, groups, dets, t, sizes, args.lambda_pixels, model
+        )
         kept[t] = (tracks, windows)
         for name, s in scores.items():
             rows.append({"threshold": t, "group": name, **s})
@@ -298,7 +327,8 @@ def main(argv: list[str] | None = None) -> None:
         w.writeheader()
         w.writerows(rows)
     write_submission(h, full, *kept[best], out)
-    both = run_threshold(h, {"all": full}, dets, best, sizes, args.lambda_pixels)[0]["all"]
+    both = run_threshold(h, {"all": full}, dets, best, sizes, args.lambda_pixels, model)
+    both = both[0]["all"]
     files = rescore_files(h, full, out, args.lambda_pixels)
     summary = {
         "run": args.run,
@@ -306,6 +336,7 @@ def main(argv: list[str] | None = None) -> None:
         "imgsz": args.imgsz,
         "threshold": best,
         "lambda_pixels": args.lambda_pixels,
+        "forecaster": [str(p) for p in args.forecaster or []] or "straight line",
         "scores": {r["group"]: r for r in rows if r["threshold"] == best},
         "all_8_chunks": {k: both[k] for k in ("S_D", "ID_score", "S_P")},
         "rescored_from_files": files,

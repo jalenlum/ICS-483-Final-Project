@@ -99,3 +99,18 @@ def test_pick_uses_tune_and_breaks_ties_low():
         {"threshold": 0.5, "group": "heldout", "S_P": 0.9},
     ]
     assert pipeline.pick(rows) == 0.3
+
+
+def test_untrained_forecaster_runs_through_the_pipeline(setup):
+    torch = pytest.importorskip("torch")
+    from cdc.forecast.model import Forecaster  # pylint: disable=import-outside-toplevel
+
+    h, full, dets, sizes = setup
+    torch.manual_seed(0)
+    scores, _, windows = pipeline.run_threshold(
+        h, {"all": full}, dets, 0.5, sizes, model=Forecaster()
+    )
+    s = scores["all"]
+    assert s["frame10_matches"] == s["ground_truth_fish"] and 0 < s["S_P"] <= 1
+    assert len(windows) == len(full)
+    assert all(len(t["predicted_centers"]) == 10 for w in windows for t in w["tracks"])
