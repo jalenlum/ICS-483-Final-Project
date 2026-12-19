@@ -131,3 +131,37 @@ pipeline's own scores over all 8 validate chunks (summary.json, `rescored_from_f
   motion model would gain the most.
 - ByteTrack's threshold matters little for S_P (within 0.003 from 0.20 to 0.50 on tune), while
   the ID score prefers higher thresholds, so the picked threshold depends on which task counts.
+
+### The ablations through the full pipeline
+
+Every ablation run above also goes through the same ByteTrack and straight-line forecast, with
+the threshold picked per run by its own tune S_P (`slurm/pipeline_ablate.sbatch`, summarized by
+cdc.score.pipeline_seeds). S_D here is scored on the boxes ByteTrack keeps, so it differs a
+little from the detector-only S_D above. Mean over seeds (standard deviation of S_P); the
+learning-rate rows are one seed.
+
+| Detector | Training / grading size | Tune S_D | Tune ID | Tune S_P | Held-out S_D | Held-out ID | Held-out S_P |
+|---|---|---|---|---|---|---|---|
+| YOLO26-M (baseline) | 640 / 640 | 0.880 | 0.910 | 0.547 (0.002) | 0.947 | 0.963 | 0.643 |
+| YOLO26-M | 640 / 960 | 0.870 | 0.898 | 0.551 (0.003) | 0.952 | 0.968 | 0.619 |
+| YOLO26-L | 640 / 640 | 0.887 | 0.927 | 0.552 (0.004) | 0.940 | 0.953 | 0.623 |
+| YOLO26-L | 640 / 960 | 0.879 | 0.907 | 0.556 (0.004) | 0.914 | 0.927 | 0.632 |
+| YOLO26-X | 640 / 640 | 0.905 | 0.922 | 0.560 (0.004) | 0.936 | 0.955 | 0.636 |
+| YOLO26-X | 640 / 960 | 0.900 | 0.926 | 0.563 (0.002) | 0.924 | 0.931 | 0.639 |
+| YOLO26-X, lr 0.001 | 640 / 640 | 0.909 | 0.919 | 0.556 | 0.924 | 0.935 | 0.631 |
+| YOLO26-X, lr 0.001 | 640 / 960 | 0.898 | 0.942 | 0.558 | 0.954 | 0.985 | 0.640 |
+| YOLO26-X, lr 0.0005 | 640 / 640 | 0.902 | 0.906 | 0.547 | 0.928 | 0.940 | 0.617 |
+| YOLO26-X, lr 0.0005 | 640 / 960 | 0.886 | 0.916 | 0.550 | 0.958 | 0.988 | 0.631 |
+| **YOLO26-X (final recipe)** | **960 / 960** | **0.914** | **0.933** | **0.570** (0.003) | **0.963** | **0.980** | **0.650** |
+
+Every run's written submission files rescore to the pipeline's own numbers.
+
+- The detector ranking carries through to the forecast: on tune, S_P rises from M to L to X and
+  again with 960 px training, the same order as detection. From the baseline (YOLO26-M at 640 px)
+  to the final single model, tune S_D gains 0.034 but S_P only 0.023, because the straight-line
+  forecast caps what better boxes can add. Fusing seeds and flips (table above) adds 0.012 more.
+- The learning rate makes no difference beyond seed noise once the forecast is scored.
+- The two held-out clips (162 window-fish) do not rank M, L and X at 640 px the same way, as with
+  detection alone; only the final recipe is best on both sets.
+- The picked ByteTrack threshold ranges from 0.20 to 0.55 across runs, since S_P barely moves
+  with it.

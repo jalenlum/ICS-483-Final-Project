@@ -160,6 +160,11 @@ learning rates) and then rescores everything under runs/detect. Any one of them 
 
     uv run python -m cdc.detect.run train --config configs/detect/ablate/y26l_kf_lr002.yaml --set fold0 --seed 0
 
+Each ablation run then goes through the full pipeline, its threshold picked on its own tune S_P,
+and the seeds are summarized in runs/pipeline_ablate/pipeline_seeds.csv:
+
+    sbatch --array=0-23 slurm/pipeline_ablate.sbatch
+
 ## Layout
 
     configs/detect/y26x_kf_i960.yaml   the final training recipe, a template over set and seed
@@ -172,7 +177,8 @@ learning rates) and then rescores everything under runs/detect. Any one of them 
     src/cdc/score/                     official detection score, k-fold scoring, error breakdown
     src/cdc/pipeline.py                detection, tracking and forecast scored end to end
     slurm/                             the Koa jobs: submit_all.sh runs them in order, ablate.sh
-                                       queues the ablations
+                                       queues the ablations, pipeline_ablate.sbatch scores them
+                                       through the full pipeline
     tests/                             unit tests, and the pipeline on the synthetic example
 
 ## Tests
