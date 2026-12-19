@@ -1,6 +1,6 @@
-# ICS 691C Final Project: Detecting, Tracking and Forecasting Fish in Underwater Video
+# ICS 483 Final Project: Detecting, Tracking and Forecasting Fish in Underwater Video
 
-Jalen Lum, ICS 691C (Generative AI Models) final project.
+Jalen Lum, ICS 483 (Computer Vision) final project.
 
 ## Project overview
 
@@ -203,7 +203,7 @@ checks that the organizers' command-line scorers agree with the pipeline's own s
 
 ## Credits
 
-The detection study, the pipeline and the ablations are my own work, done for ICS 691C. They
+The detection study, the pipeline and the ablations are my own work, done for ICS 483. They
 grew out of my part of a team entry in the IEEE CDC 2026 Student Competition, where I worked on
 YOLO detection. The team:
 
